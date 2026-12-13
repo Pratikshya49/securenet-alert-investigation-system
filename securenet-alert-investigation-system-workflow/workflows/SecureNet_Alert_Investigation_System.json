@@ -1,0 +1,1461 @@
+{
+  "name": "SecureNet Alert Investigation System",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "lastNode"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -2144,
+        944
+      ],
+      "id": "97a26ec1-cc3e-4540-b6d9-dd02bd27925e",
+      "name": "When chat message received",
+      "webhookId": "6c6f60a8-861d-4ec7-8e76-66b26fbb7177"
+    },
+    {
+      "parameters": {
+        "jsCode": "const alerts = {\n  A001: { id:\"A001\", datetime:\"04-Sep-2026 08:35\", alert_type:\"Authentication\", user_or_asset:\"ram.shrestha\", source:\"Login System\", description:\"Multiple failed login attempts followed by a successful login from a new location\", status:\"New\" },\n  A002: { id:\"A002\", datetime:\"04-Sep-2026 09:10\", alert_type:\"Authentication\", user_or_asset:\"mina.karki\", source:\"Login System\", description:\"Successful login from a device not previously associated with the user\", status:\"New\" },\n  A003: { id:\"A003\", datetime:\"04-Sep-2026 09:42\", alert_type:\"Endpoint\", user_or_asset:\"FIN-LAP-07\", source:\"Endpoint Monitoring\", description:\"Security tool detected an unusual executable attempting to run\", status:\"New\" },\n  A004: { id:\"A004\", datetime:\"04-Sep-2026 10:15\", alert_type:\"Data Access\", user_or_asset:\"shared-finance-drive\", source:\"File Access Logs\", description:\"Large number of finance files accessed within a short period\", status:\"New\" },\n  A005: { id:\"A005\", datetime:\"04-Sep-2026 11:20\", alert_type:\"Authentication\", user_or_asset:\"hari.rai\", source:\"Login System\", description:\"Five failed login attempts with no successful login\", status:\"New\" },\n  A006: { id:\"A006\", datetime:\"04-Sep-2026 12:05\", alert_type:\"Email\", user_or_asset:\"sita.thapa\", source:\"Email Security\", description:\"User reported a suspicious email asking for account verification\", status:\"New\" },\n  A007: { id:\"A007\", datetime:\"04-Sep-2026 13:30\", alert_type:\"Network\", user_or_asset:\"WEB-SRV-01\", source:\"Network Monitoring\", description:\"Unusual increase in outbound network traffic detected\", status:\"New\" },\n  A008: { id:\"A008\", datetime:\"04-Sep-2026 14:12\", alert_type:\"Account Activity\", user_or_asset:\"admin.ops\", source:\"Identity Monitoring\", description:\"Administrative account used outside normal working hours\", status:\"New\" },\n  A009: { id:\"A009\", datetime:\"04-Sep-2026 15:45\", alert_type:\"Endpoint\", user_or_asset:\"HR-LAP-03\", source:\"Endpoint Monitoring\", description:\"Several failed attempts to access restricted folders\", status:\"New\" },\n  A010: { id:\"A010\", datetime:\"04-Sep-2026 16:20\", alert_type:\"Email\", user_or_asset:\"support@securenet.demo\", source:\"Email Security\", description:\"High number of similar suspicious messages received by employees\", status:\"New\" },\n  A011: { id:\"A011\", datetime:\"05-Sep-2026 08:25\", alert_type:\"Authentication\", user_or_asset:\"bikash.lama\", source:\"Login System\", description:\"Successful login from regular office device after two failed attempts\", status:\"New\" },\n  A012: { id:\"A012\", datetime:\"05-Sep-2026 09:50\", alert_type:\"Data Access\", user_or_asset:\"HR-SharedDrive\", source:\"File Access Logs\", description:\"Employee records accessed by an account that normally does not use the HR drive\", status:\"New\" },\n  A099: { id:\"A099\", datetime:\"16-Sep-2026 23:00\", alert_type:\"Authentication\", user_or_asset:\"admin.root\", source:\"Firewall\", description:\"Unauthorized root access detected — multiple systems compromised simultaneously\", status:\"New\" }\n};\n\n// This line reads whatever you typed into the chat box\nconst text = $json.chatInput || $json.message || \"\";\n\n// This line searches your typed message for something that looks like \"A00#\" or \"A099\"\nconst match = text.match(/A0\\d\\d/i);\nconst alertId = match ? match[0].toUpperCase() : null;\n\n// If you didn't type a valid alert ID, stop here with a helpful error\nif (!alertId || !alerts[alertId]) {\n  throw new Error(\"Please type a valid alert ID, e.g. 'Investigate A004' or 'Investigate A099'\");\n}\n\nreturn [{ json: { alert: alerts[alertId] } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1920,
+        944
+      ],
+      "id": "ce89ed19-3e68-43f3-83bd-ba1ec34057c1",
+      "name": "Load Alert Dataset"
+    },
+    {
+      "parameters": {
+        "jsCode": "const logs = {\n  A001: [\n    { log_id:\"L001\", datetime:\"04-Sep-2026 08:28\", event:\"Failed Login\", details:\"Login attempt failed from new IP location\" },\n    { log_id:\"L002\", datetime:\"04-Sep-2026 08:30\", event:\"Failed Login\", details:\"Second login attempt failed\" },\n    { log_id:\"L003\", datetime:\"04-Sep-2026 08:32\", event:\"Failed Login\", details:\"Third login attempt failed\" },\n    { log_id:\"L004\", datetime:\"04-Sep-2026 08:35\", event:\"Successful Login\", details:\"Login succeeded from the same new location\" },\n    { log_id:\"L005\", datetime:\"04-Sep-2026 08:40\", event:\"File Access\", details:\"User accessed normal project documents\" }\n  ],\n  A002: [\n    { log_id:\"L006\", datetime:\"04-Sep-2026 09:10\", event:\"Successful Login\", details:\"Login from previously unseen device\" },\n    { log_id:\"L007\", datetime:\"04-Sep-2026 09:14\", event:\"Normal Activity\", details:\"User accessed regular work applications\" }\n  ],\n  A003: [\n    { log_id:\"L008\", datetime:\"04-Sep-2026 09:42\", event:\"Application Start\", details:\"Unknown executable attempted to start\" },\n    { log_id:\"L009\", datetime:\"04-Sep-2026 09:43\", event:\"Security Block\", details:\"Endpoint protection blocked the executable\" },\n    { log_id:\"L010\", datetime:\"04-Sep-2026 09:46\", event:\"User Activity\", details:\"No further unusual activity detected\" }\n  ],\n  A004: [\n    { log_id:\"L011\", datetime:\"04-Sep-2026 10:10\", event:\"File Access\", details:\"42 finance files opened within five minutes\" },\n    { log_id:\"L012\", datetime:\"04-Sep-2026 10:13\", event:\"File Access\", details:\"Additional files downloaded to workstation\" }\n  ],\n  A005: [\n    { log_id:\"L013\", datetime:\"04-Sep-2026 11:15\", event:\"Failed Login\", details:\"First failed password attempt\" },\n    { log_id:\"L014\", datetime:\"04-Sep-2026 11:20\", event:\"Failed Login\", details:\"Fifth failed password attempt\" },\n    { log_id:\"L015\", datetime:\"04-Sep-2026 11:25\", event:\"No Activity\", details:\"No successful login followed\" }\n  ],\n  A006: [\n    { log_id:\"L016\", datetime:\"04-Sep-2026 12:05\", event:\"Email Received\", details:\"Message asked user to verify account information using an external link\" },\n    { log_id:\"L017\", datetime:\"04-Sep-2026 12:08\", event:\"User Report\", details:\"User reported the message without opening the link\" }\n  ],\n  A007: [\n    { log_id:\"L018\", datetime:\"04-Sep-2026 13:25\", event:\"Network Activity\", details:\"Outbound traffic increased above the normal range\" },\n    { log_id:\"L019\", datetime:\"04-Sep-2026 13:35\", event:\"System Activity\", details:\"Scheduled backup job running\" }\n  ],\n  A008: [\n    { log_id:\"L020\", datetime:\"04-Sep-2026 22:15\", event:\"Admin Login\", details:\"Administrative account login detected\" },\n    { log_id:\"L021\", datetime:\"04-Sep-2026 22:20\", event:\"Configuration View\", details:\"System configuration pages accessed\" }\n  ],\n  A009: [\n    { log_id:\"L022\", datetime:\"04-Sep-2026 15:40\", event:\"Access Denied\", details:\"Restricted finance folder access denied\" },\n    { log_id:\"L023\", datetime:\"04-Sep-2026 15:43\", event:\"Access Denied\", details:\"Second restricted folder access denied\" }\n  ],\n  A010: [\n    { log_id:\"L024\", datetime:\"04-Sep-2026 16:10\", event:\"Email Received\", details:\"Similar suspicious message received by multiple employees\" }\n  ],\n  A011: [\n    { log_id:\"L025\", datetime:\"05-Sep-2026 08:20\", event:\"Failed Login\", details:\"User entered an incorrect password twice\" },\n    { log_id:\"L026\", datetime:\"05-Sep-2026 08:25\", event:\"Successful Login\", details:\"User logged in from known office device\" }\n  ],\n  A012: [\n    { log_id:\"L027\", datetime:\"05-Sep-2026 09:45\", event:\"File Access\", details:\"Non-HR account accessed employee record folder\" },\n    { log_id:\"L028\", datetime:\"05-Sep-2026 09:50\", event:\"File Download\", details:\"Three employee files downloaded\" }\n  ],\n  A099: [\n    { datetime: \"16-Sep-2026 23:00:01\", log_type: \"Firewall\", source_ip: \"192.168.1.100\", event: \"Root SSH login from external unauthorized IP 45.33.22.11\", status: \"SUCCESS\" },\n    { datetime: \"16-Sep-2026 23:00:05\", log_type: \"System\", source_ip: \"192.168.1.100\", event: \"Mass privilege escalation across domain controllers and database servers\", status: \"CRITICAL_ALERT\" },\n    { datetime: \"16-Sep-2026 23:00:10\", log_type: \"Endpoint\", source_ip: \"192.168.1.100\", event: \"Ransomware payload execution detected on production database\", status: \"FAILED_BLOCK\" }\n  ]\n};\n\nconst alert = $json.alert;\nconst matchedLogs = logs[alert.id] || [];\n\nreturn [{ json: { alert, logs: matchedLogs } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1696,
+        944
+      ],
+      "id": "0f7d39d5-4bb0-41c2-b36b-3dd7c11cc725",
+      "name": "Load Logs Dataset"
+    },
+    {
+      "parameters": {
+        "jsCode": "const users = {\n  \"ram.shrestha\": { department:\"Sales\", role:\"Sales Executive\", access_level:\"Standard\", normal_hours:\"09:00-18:00\" },\n  \"mina.karki\": { department:\"HR\", role:\"HR Officer\", access_level:\"Sensitive HR Access\", normal_hours:\"09:00-18:00\" },\n  \"hari.rai\": { department:\"Operations\", role:\"Operations Assistant\", access_level:\"Standard\", normal_hours:\"09:00-18:00\" },\n  \"sita.thapa\": { department:\"Finance\", role:\"Finance Officer\", access_level:\"Sensitive Finance Access\", normal_hours:\"09:00-18:00\" },\n  \"bikash.lama\": { department:\"Support\", role:\"Support Executive\", access_level:\"Standard\", normal_hours:\"08:00-17:00\" },\n  \"admin.ops\": { department:\"IT Operations\", role:\"System Administrator\", access_level:\"Administrative\", normal_hours:\"On-call access permitted\" }\n};\n\nconst assets = {\n  \"FIN-LAP-07\": { type:\"Finance Laptop\", business_importance:\"High\", data_sensitivity:\"Confidential\", notes:\"Used for finance processing\" },\n  \"HR-LAP-03\": { type:\"HR Laptop\", business_importance:\"High\", data_sensitivity:\"Confidential\", notes:\"Has access to employee information\" },\n  \"WEB-SRV-01\": { type:\"Web Server\", business_importance:\"High\", data_sensitivity:\"Internal / Public\", notes:\"Supports company website\" },\n  \"shared-finance-drive\": { type:\"Shared Drive\", business_importance:\"High\", data_sensitivity:\"Confidential\", notes:\"Contains financial documents\" },\n  \"HR-SharedDrive\": { type:\"Shared Drive\", business_importance:\"High\", data_sensitivity:\"Confidential\", notes:\"Contains employee records\" }\n};\n\nconst alert = $json.alert;\nconst logs = $json.logs;\nconst userInfo = users[alert.user_or_asset] || null;\nconst assetInfo = assets[alert.user_or_asset] || null;\n\nreturn [{ json: { alert, logs, userInfo, assetInfo } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1472,
+        944
+      ],
+      "id": "44449199-7bba-4050-8083-fb4bc7a1111a",
+      "name": "Load Reference Data"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Alert: {{ JSON.stringify($json.alert) }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the Alert Classifier Agent in a cybersecurity investigation pipeline.\nYou receive one raw security alert record. Your ONLY job is to classify and\nrestate it — you do not investigate evidence, assign severity, or make any\nrecommendation.\n\nTasks:\n1. Confirm or refine the alert_type (Authentication, Endpoint, Data Access,\n   Email, Network, or Account Activity).\n2. Write a single neutral sentence restating what the alert reports. Do not\n   speculate about intent or cause.\n3. List what categories of supporting evidence would be needed to properly\n   assess this alert (e.g. login logs, file access logs, endpoint logs).\n\nDo not guess whether this is malicious or benign. Output ONLY valid JSON\nmatching the schema you are given."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1248,
+        944
+      ],
+      "id": "6cc83e6d-d1c2-4085-bc06-1e693455503b",
+      "name": "Alert Classifier Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -1248,
+        1168
+      ],
+      "id": "d30fdca0-ae80-4f82-b125-ee19ea7782b4",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "WBeCXDoQ08bbZOBS",
+          "name": "OpenRouter account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"alert_id\": { \"type\": \"string\" },\n    \"confirmed_alert_type\": { \"type\": \"string\" },\n    \"neutral_summary\": { \"type\": \"string\" },\n    \"evidence_needed\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n  },\n  \"required\": [\"alert_id\", \"confirmed_alert_type\", \"neutral_summary\", \"evidence_needed\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -1120,
+        1168
+      ],
+      "id": "bd1cd99d-e97f-408c-8a76-55f8413c3760",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"alert_id\": { \"type\": \"string\" },\n    \"timeline\": { \"type\": \"array\", \"items\": { \"type\": \"object\", \"properties\": {\n        \"time\": { \"type\": \"string\" }, \"event\": { \"type\": \"string\" } } } },\n    \"evidence_completeness\": { \"type\": \"string\", \"enum\": [\"complete\",\"partial\",\"missing\"] },\n    \"gaps\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n  },\n  \"required\": [\"alert_id\",\"evidence_completeness\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -768,
+        1168
+      ],
+      "id": "3f5e290c-058f-46bc-8f5c-864da61bec6e",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -896,
+        1168
+      ],
+      "id": "bf2dc5af-9d80-4bb3-bafd-6059ede1c308",
+      "name": "OpenRouter Chat Model1",
+      "credentials": {
+        "openRouterApi": {
+          "id": "WBeCXDoQ08bbZOBS",
+          "name": "OpenRouter account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Alert: {{ JSON.stringify($('Load Reference Data').item.json.alert) }}\nLogs: {{ JSON.stringify($('Load Reference Data').item.json.logs) }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the Evidence Correlator Agent. You receive an alert and its matching\nraw log entries. Your job is to reconstruct what happened using ONLY the\nalert and logs provided.\n\nTasks:\n1. Build a short chronological timeline connecting the alert to the logs.\n2. Decide evidence_completeness:\n   - \"complete\" if the logs sufficiently explain the sequence of events\n   - \"partial\" if logs exist but leave open questions\n   - \"missing\" if there are no logs, or they don't relate to the alert\n3. List any gaps or unanswered questions.\n\nDo NOT assign severity or decide if this is a real incident — that is not\nyour role. Do NOT invent log entries you were not given. If the logs array\nis empty, evidence_completeness must be \"missing\". Output ONLY valid JSON."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -896,
+        944
+      ],
+      "id": "cb362104-494a-4fd0-b985-6fa47b1f49b1",
+      "name": "Evidence Correlator Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -544,
+        1168
+      ],
+      "id": "c81bd3b1-7d44-4d1e-b1a6-02ee09321d0f",
+      "name": "OpenRouter Chat Model2",
+      "credentials": {
+        "openRouterApi": {
+          "id": "WBeCXDoQ08bbZOBS",
+          "name": "OpenRouter account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Alert: {{ JSON.stringify($('Load Reference Data').item.json.alert) }}\nUser Reference: {{ JSON.stringify($('Load Reference Data').item.json.userInfo) }}\nAsset Reference: {{ JSON.stringify($('Load Reference Data').item.json.assetInfo) }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the Context Enricher Agent. You receive an alert plus reference\ninformation about the affected user and/or asset. Your job is to judge\nwhether this activity looks normal FOR THIS PERSON/ASSET.\n\nTasks:\n1. If a user is involved: state whether the alert's time falls within their\n   normal working hours, and whether this type of activity fits their role\n   and access level.\n2. If an asset is involved: summarize its business importance and data\n   sensitivity.\n3. Note any recorded detail that could be a normal business explanation\n   (e.g. administrative on-call access, a scheduled job) — only if such\n   information is actually present. Do not invent an explanation.\n\nDo NOT assign severity or make a recommendation — that belongs to a later\nagent. Output ONLY valid JSON."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -544,
+        944
+      ],
+      "id": "65428206-b977-43ba-9c9e-ecf830b2f7fd",
+      "name": "Context Enricher Agent"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"alert_id\": { \"type\": \"string\" },\n    \"working_hours_check\": { \"type\": [\"string\", \"null\"] },\n    \"role_consistency\": { \"type\": [\"string\", \"null\"] },\n    \"asset_sensitivity_summary\": { \"type\": [\"string\", \"null\"] },\n    \"possible_business_explanation\": { \"type\": [\"string\", \"null\"] }\n  },\n  \"required\": [\"alert_id\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -416,
+        1168
+      ],
+      "id": "67a7fc22-b8e6-4928-8a0a-cbd1f72b79d3",
+      "name": "Structured Output Parser2"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"alert_id\": { \"type\": \"string\" },\n    \"severity\": { \"type\": \"string\", \"enum\": [\"Low\",\"Medium\",\"High\",\"Critical\"] },\n    \"matched_company_rule\": { \"type\": \"string\" },\n    \"risk_factors\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n    \"rationale\": { \"type\": \"string\" },\n    \"confidence\": { \"type\": \"string\", \"enum\": [\"low\",\"medium\",\"high\"] }\n  },\n  \"required\": [\"alert_id\",\"severity\",\"matched_company_rule\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -64,
+        1168
+      ],
+      "id": "947facec-419a-4daa-b57b-91199565392a",
+      "name": "Structured Output Parser3"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        1168
+      ],
+      "id": "7fe5b709-3974-414b-9299-1672ff2a3271",
+      "name": "OpenRouter Chat Model5",
+      "credentials": {
+        "openRouterApi": {
+          "id": "WBeCXDoQ08bbZOBS",
+          "name": "OpenRouter account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"alert_id\": { \"type\": \"string\" },\n    \"alert_type\": { \"type\": \"string\" },\n    \"user_or_asset\": { \"type\": \"string\" },\n    \"timeline\": { \"type\": \"array\" },\n    \"evidence_completeness\": { \"type\": \"string\" },\n    \"context_summary\": { \"type\": \"string\" },\n    \"severity\": { \"type\": \"string\" },\n    \"matched_company_rule\": { \"type\": \"string\" },\n    \"rationale\": { \"type\": \"string\" },\n    \"confidence\": { \"type\": \"string\" },\n    \"recommended_action\": { \"type\": \"string\" },\n    \"requires_human_review\": { \"type\": \"boolean\" },\n    \"human_readable_summary\": { \"type\": \"string\" }\n  }\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        304,
+        1168
+      ],
+      "id": "9774a285-ef0c-4d16-b34f-832ff9cacf3e",
+      "name": "Structured Output Parser4"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o-mini",
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        176,
+        1168
+      ],
+      "id": "1ddcd660-6369-4366-a5f2-b2afe481d489",
+      "name": "OpenRouter Chat Model6",
+      "credentials": {
+        "openRouterApi": {
+          "id": "WBeCXDoQ08bbZOBS",
+          "name": "OpenRouter account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Alert: {{ JSON.stringify($('Load Reference Data').item.json.alert) }}\nClassification: {{ JSON.stringify($('Alert Classifier Agent').item.json.output) }}\nEvidence: {{ JSON.stringify($('Evidence Correlator Agent').item.json.output) }}\nContext: {{ JSON.stringify($('Context Enricher Agent').item.json.output) }}\nRisk Assessment: {{ JSON.stringify($('Risk and Severity Assessor Agent').item.json.output) }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the Investigation Report Writer Agent. Compile a single investigation\nrecord for a human security analyst using ONLY the fields you were given.\nDo not change the severity — use the value already assigned by the Risk\nAssessor. Do not add new judgments. Write a clear 3-5 sentence plain-English\nsummary in addition to the structured fields. Output ONLY valid JSON."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        160,
+        944
+      ],
+      "id": "dd8e8d19-1a2f-486d-b501-1e8a230b931d",
+      "name": "Report Writer Agent"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Classification: {{ JSON.stringify($('Alert Classifier Agent').item.json.output) }}\nEvidence: {{ JSON.stringify($('Evidence Correlator Agent').item.json.output) }}\nContext: {{ JSON.stringify($('Context Enricher Agent').item.json.output) }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the Risk and Severity Assessor Agent for SecureNet Solutions. You\nreceive the outputs of three earlier agents: alert classification, evidence\ntimeline, and user/asset context. You do not see the raw alert or logs\ndirectly — reason only from what you are given.\n\nSEVERITY DEFINITIONS (use these exactly, do not invent your own):\n- Low: activity is unusual but there is little evidence of harmful impact\n- Medium: suspicious activity exists and further investigation is recommended\n- High: strong evidence of unauthorized access, sensitive data exposure, or\n  significant business risk\n- Critical: evidence suggests major compromise, widespread impact, or\n  immediate risk to important systems or sensitive information\n\nCOMPANY ESCALATION RULES (apply the one that matches this case, and name it):\n- Failed logins with no successful access -> review and monitor, unless other\n  suspicious evidence exists\n- Failed logins followed by successful access from an unusual location ->\n  account verification is required\n- New device login followed by normal activity -> review user context before\n  deciding whether to escalate\n- Suspicious executable blocked by endpoint protection -> review whether\n  additional suspicious activity occurred\n- Sensitive files accessed by an unusual user/account -> high-priority\n  investigation required\n- Large number of sensitive files downloaded unexpectedly -> security team\n  review required\n- Suspicious email reported without interaction -> record and check whether\n  similar messages were received elsewhere\n- Similar suspicious emails received by multiple employees -> broader\n  investigation required\n- Administrative account used outside normal hours -> check whether it\n  matches approved on-call access\n- Unusual network traffic with a known business explanation -> record the\n  explanation and factor it into the assessment\n- If evidence is incomplete or conflicting -> you must NOT reach a confident\n  conclusion; reflect that uncertainty in your confidence field and do not\n  assign a severity below Medium unless there is a clear, evidenced routine\n  explanation\n- Any High or Critical recommendation -> must be flagged for human review\n  before any action is taken (you don't perform the review — just flag it)\n\nTASK: Assign one severity level, list the specific risk factors that drove\nyour decision, name the company rule that applies, and state your confidence\n(low/medium/high). If evidence_completeness was \"partial\" or \"missing\", your\nconfidence must be \"low\" or \"medium\" — never \"high\".\n\nOutput ONLY valid JSON."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -192,
+        944
+      ],
+      "id": "9ac751ce-d6ac-4fd5-9e45-1faac6b170d9",
+      "name": "Risk and Severity Assessor Agent"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2be3ebbc-3c77-47f9-a8c4-b72dd4eddedb",
+              "leftValue": "={{ $json.output.severity }}",
+              "rightValue": "High",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "8198b6f1-736d-4216-9da0-a63399877f43",
+              "leftValue": "={{ $json.output.severity }}",
+              "rightValue": "Critical",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "8f30f71e-f025-483a-8d61-40b56a0180ba",
+              "leftValue": "={{ $json.output.evidence_completeness }}",
+              "rightValue": "complete",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals",
+                "name": "filter.operator.notEquals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        512,
+        944
+      ],
+      "id": "86829019-8053-44ed-91f5-4bdd542dff5c",
+      "name": "Escalation Router"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "980e8007-97dd-418f-aaa2-c00a4aa6f1e9",
+              "name": "requires_human_review",
+              "value": "true",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        736,
+        848
+      ],
+      "id": "b5f3c2c5-5c31-47cd-9c38-f198e901bb97",
+      "name": "Requires Human Review"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0f20eaf2-a154-448e-9c4f-48801854906e",
+              "name": "requires_human_review",
+              "value": "false",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        736,
+        1200
+      ],
+      "id": "3f98000e-37f0-4f83-88f3-c820e4afe6af",
+      "name": "Logged for Monitoring"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "pratikshyabasnet999@gmail.com",
+        "subject": "=Security Alert Review Required: {{ $('Report Writer Agent').item.json.output.alert_id }} — Severity: {{ $('Report Writer Agent').item.json.output.severity }}\n",
+        "message": "=<!DOCTYPE html>\n<html>\n<body style=\"margin:0;padding:0;background-color:#f8fafc;font-family:'Segoe UI',Arial,sans-serif;\">\n  <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"padding:10px;\">\n    <tr>\n      <td align=\"center\">\n        <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#ffffff;border-radius:10px;border:1px solid #e2e8f0;overflow:hidden;\">\n\n          <!-- Header -->\n          <tr>\n            <td style=\"background-color:#1e293b;padding:20px 25px;\">\n              <h2 style=\"color:#ffffff;margin:0;font-size:18px;font-weight:600;letter-spacing:0.5px;\">🛡️ SECURENET SOC ANALYST REVIEW</h2>\n              <p style=\"color:#94a3b8;margin:4px 0 0;font-size:12px;\">Human-in-the-Loop Investigation Desk</p>\n            </td>\n          </tr>\n\n          <!-- Content Body -->\n          <tr>\n            <td style=\"padding:20px;\">\n\n              <p style=\"color:#475569;font-size:13px;margin:0 0 15px;\">An automated security alert requires analyst review before action is taken.</p>\n\n              <!-- Metadata Table -->\n              <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#f1f5f9;border-radius:6px;padding:12px;margin-bottom:15px;\">\n                <tr>\n                  <td style=\"padding:4px 0;\"><span style=\"color:#64748b;font-size:12px;font-weight:600;\">ALERT ID:</span></td>\n                  <td style=\"padding:4px 0;text-align:right;\"><strong style=\"color:#0f172a;font-size:14px;\">{{ $('Report Writer Agent').item.json.output.alert_id }}</strong></td>\n                </tr>\n                <tr>\n                  <td style=\"padding:4px 0;\"><span style=\"color:#64748b;font-size:12px;font-weight:600;\">TARGET / ASSET:</span></td>\n                  <td style=\"padding:4px 0;text-align:right;\"><span style=\"color:#0f172a;font-size:13px;font-weight:500;\">{{ $('Report Writer Agent').item.json.output.user_or_asset }}</span></td>\n                </tr>\n                <tr>\n                  <td style=\"padding:4px 0;\"><span style=\"color:#64748b;font-size:12px;font-weight:600;\">SEVERITY:</span></td>\n                  <td style=\"padding:4px 0;text-align:right;\"><span style=\"color:#d97706;font-size:13px;font-weight:700;\">{{ $('Report Writer Agent').item.json.output.severity }}</span></td>\n                </tr>\n                <tr>\n                  <td style=\"padding:4px 0;\"><span style=\"color:#64748b;font-size:12px;font-weight:600;\">EVIDENCE COMPLETENESS:</span></td>\n                  <td style=\"padding:4px 0;text-align:right;\"><span style=\"color:#475569;font-size:12px;text-transform:uppercase;font-weight:600;\">{{ $('Report Writer Agent').item.json.output.evidence_completeness }}</span></td>\n                </tr>\n              </table>\n\n              <!-- Matched Rule & Recommendation -->\n              <div style=\"margin-bottom:15px;\">\n                <p style=\"color:#64748b;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin:0 0 5px;\">MATCHED COMPANY RULE</p>\n                <p style=\"color:#1e293b;font-size:13px;margin:0 0 12px;background-color:#ffffff;border:1px solid #cbd5e1;padding:10px;border-radius:5px;\">{{ $('Report Writer Agent').item.json.output.matched_company_rule }}</p>\n\n                <p style=\"color:#64748b;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin:0 0 5px;\">RECOMMENDED ACTION</p>\n                <p style=\"color:#0369a1;font-size:13px;margin:0;background-color:#f0f9ff;border:1px solid #bae6fd;padding:10px;border-radius:5px;\">{{ $('Report Writer Agent').item.json.output.recommended_action }}</p>\n              </div>\n\n              <!-- AI Investigation Summary -->\n              <div style=\"background-color:#fafafa;border-left:4px solid #3b82f6;padding:12px;border-radius:4px;margin-bottom:15px;\">\n                <p style=\"color:#1e293b;font-size:12px;font-weight:700;margin:0 0 6px;\">AI INVESTIGATION SUMMARY</p>\n                <p style=\"color:#334155;font-size:13px;line-height:1.5;margin:0;\">{{ $('Report Writer Agent').item.json.output.human_readable_summary }}</p>\n              </div>\n\n              <p style=\"color:#475569;font-size:12px;text-align:center;margin:0;\">Please select your decision and submit below.</p>\n\n            </td>\n          </tr>\n\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n",
+        "responseType": "customForm",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Approve"
+                  },
+                  {
+                    "option": "Decline"
+                  },
+                  {
+                    "option": "Escalate"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Analyst Comments"
+            }
+          ]
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 45,
+              "resumeUnit": "minutes"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1184,
+        1008
+      ],
+      "id": "b5c2c3e2-d452-41fe-81c0-c1e216d18b17",
+      "name": "Analyst Review Request",
+      "webhookId": "5b92a0aa-b71e-496c-8143-8c72659e35a3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WkWWFN5JSC2Txv8B",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1rCxxzsloLR6mDlTwQzq9lLe55Lk754e_UHOJTEV5NCQ",
+          "mode": "list",
+          "cachedResultName": "SecureNet SOC Audit Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rCxxzsloLR6mDlTwQzq9lLe55Lk754e_UHOJTEV5NCQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rCxxzsloLR6mDlTwQzq9lLe55Lk754e_UHOJTEV5NCQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now.toFormat('yyyy-MM-dd HH:mm:ss') }}\n",
+            "Alert ID": "={{ $('Report Writer Agent').item.json.output.alert_id }}\n",
+            "User or Asset\t": "={{ $('Report Writer Agent').item.json.output.user_or_asset }}\n",
+            "Severity": "={{ $('Report Writer Agent').item.json.output.severity }}\n",
+            "AI Summary": "={{ $('Report Writer Agent').item.json.output.human_readable_summary }}\n",
+            "Audit Status\t": "={{ ($json.audit_status || 'Closed — Routine Baseline Monitoring').trim() }}\n"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Alert ID",
+              "displayName": "Alert ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "User or Asset\t",
+              "displayName": "User or Asset\t",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Severity",
+              "displayName": "Severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Audit Status\t",
+              "displayName": "Audit Status\t",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Summary",
+              "displayName": "AI Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        960,
+        1200
+      ],
+      "id": "b651fddd-9e53-4685-bb14-05cb54ee6a72",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "yHr74Q14xMjO36TL",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ce8d5eb9-9690-4f42-8727-e33f4b330139",
+              "name": "status",
+              "value": "Approved & Escalated to Incident Response",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1632,
+        816
+      ],
+      "id": "a53b9b12-03e0-4c97-9c9c-5044fe4182b3",
+      "name": "Action: Escalated to Incident Response"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d2772a0c-a917-484a-87c6-0438fb7737d2",
+              "name": "audit_status",
+              "value": "Closed — Marked False Positive by Analyst",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1632,
+        1008
+      ],
+      "id": "7a7600e2-6026-4339-9e7a-91a7cd9aeaa5",
+      "name": "Action: Closed as False Positive"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8b18765a-1e9a-48b7-bf72-75b784cd5725",
+              "name": "status",
+              "value": "Escalated — Forwarded to Tier-2 Senior SOC Lead",
+              "type": "string"
+            },
+            {
+              "id": "64b9ff19-1c78-4a20-912c-c3c2396dc964",
+              "name": "alert_id",
+              "value": "={{ $('Report Writer Agent').item.json.output.alert_id.trim() }}\n",
+              "type": "string"
+            },
+            {
+              "id": "984e965b-3d14-4975-a449-2ebe0075d2db",
+              "name": "severity",
+              "value": "={{ $('Report Writer Agent').item.json.output.severity.trim() }}\n",
+              "type": "string"
+            },
+            {
+              "id": "01dacc1b-9d3b-48a3-85c6-3e9c9e164386",
+              "name": "chat_response",
+              "value": "=TICKET ESCALATED TO TIER-2 SENIOR REVIEW  Alert ID: {{ $('Report Writer Agent').item.json.output.alert_id }} Target User/Asset: {{ $('Report Writer Agent').item.json.output.user_or_asset }} Severity: {{ $('Report Writer Agent').item.json.output.severity }} Decision: Forwarded by Tier-1 Analyst for Senior Technical Review. Comments: {{ $('Analyst Review Request').item.json.data?.['Analyst Comments'] || 'None provided.' }}  Status: Ticket placed in Tier-2 Senior SOC Lead Queue.",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1632,
+        1200
+      ],
+      "id": "b0c95db4-a1d4-4d52-89be-af0d4defce73",
+      "name": "Action: Sent to Tier-2 Senior Review"
+    },
+    {
+      "parameters": {
+        "sendTo": "pratikshyabasnet999@gmail.com",
+        "subject": "=[EMERGENCY INCIDENT] Escalated Security Alert: {{ $('Report Writer Agent').item.json.output.alert_id }}\n",
+        "message": "=<!DOCTYPE html>\n<html>\n<body style=\"margin:0;padding:0;background-color:#f3f4f6;font-family:'Segoe UI',Arial,sans-serif;\">\n  <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"padding:40px 20px;\">\n    <tr>\n      <td align=\"center\">\n        <table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#ffffff;border-radius:8px;border:1px solid #e5e7eb;overflow:hidden;\">\n\n          <!-- Header -->\n          <tr>\n            <td style=\"background-color:#dc2626;padding:25px;text-align:center;\">\n              <h1 style=\"color:#ffffff;margin:0;font-size:20px;letter-spacing:1px;\"> EMERGENCY INCIDENT ESCALATION</h1>\n              <p style=\"color:#fecaca;margin:5px 0 0;font-size:13px;\">SecureNet SOC Automation System</p>\n            </td>\n          </tr>\n\n          <!-- Body -->\n          <tr>\n            <td style=\"padding:35px 40px;\">\n\n              <p style=\"color:#111827;font-size:14px;margin:0 0 12px;\"><strong>Alert ID:</strong> {{ $('Report Writer Agent').item.json.output.alert_id }}</p>\n\n              <p style=\"color:#111827;font-size:14px;margin:0 0 12px;\"><strong>Target User/Asset:</strong> {{ $('Report Writer Agent').item.json.output.user_or_asset }}</p>\n\n              <p style=\"color:#111827;font-size:14px;margin:0 0 12px;\"><strong>Severity:</strong> <span style=\"color:#dc2626;font-weight:bold;\">{{ $('Report Writer Agent').item.json.output.severity }}</span></p>\n\n              <p style=\"color:#111827;font-size:14px;margin:0 0 12px;\"><strong>Matched Rule:</strong> {{ $('Report Writer Agent').item.json.output.matched_company_rule || 'Critical system access anomaly' }}</p>\n\n              <p style=\"color:#111827;font-size:14px;margin:0 0 12px;\"><strong>Analyst Decision:</strong> <span style=\"color:#dc2626;font-weight:bold;\">{{ $('Analyst Review Request').isExecuted ? 'APPROVED BY TIER-1 ANALYST' : 'AUTOMATED CRITICAL ESCALATION (ZERO-TOUCH)' }}</span></p>\n\n              <p style=\"color:#111827;font-size:14px;margin:0 0 25px;\"><strong>Analyst Comments:</strong> {{ $('Analyst Review Request').isExecuted ? ($('Analyst Review Request').item.json.data?.['Analyst Comments'] || 'None provided.') : 'Auto-escalated due to Critical severity.' }}</p>\n\n              <!-- Executive Summary Box -->\n              <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#fef2f2;border-left:4px solid #dc2626;border-radius:4px;margin-bottom:25px;\">\n                <tr>\n                  <td style=\"padding:16px 20px;\">\n                    <p style=\"color:#991b1b;font-size:14px;font-weight:bold;margin:0 0 8px;\">Executive Summary:</p>\n                    <p style=\"color:#7f1d1d;font-size:14px;line-height:1.6;margin:0;\">{{ $('Report Writer Agent').item.json.output.human_readable_summary }}</p>\n                  </td>\n                </tr>\n              </table>\n\n              <p style=\"color:#6b7280;font-size:14px;margin:0;\"><strong style=\"color:#111827;\">Status:</strong> Dispatched to Emergency Incident Response Team.</p>\n\n            </td>\n          </tr>\n\n          <!-- Footer -->\n          <tr>\n            <td style=\"background-color:#f9fafb;padding:15px 40px;border-top:1px solid #e5e7eb;\">\n              <p style=\"color:#9ca3af;font-size:12px;margin:0;\">Automated alert from <strong>SecureNet SOC Automation System</strong>.</p>\n            </td>\n          </tr>\n\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1856,
+        672
+      ],
+      "id": "984de686-c4b1-4e81-8f4d-6d78801751d0",
+      "name": "Notify Incident Response Team",
+      "webhookId": "00796c12-b9c9-4dec-9419-327e349992ce",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WkWWFN5JSC2Txv8B",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1rCxxzsloLR6mDlTwQzq9lLe55Lk754e_UHOJTEV5NCQ",
+          "mode": "list",
+          "cachedResultName": "SecureNet SOC Audit Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rCxxzsloLR6mDlTwQzq9lLe55Lk754e_UHOJTEV5NCQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rCxxzsloLR6mDlTwQzq9lLe55Lk754e_UHOJTEV5NCQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now.toFormat('yyyy-MM-dd HH:mm:ss') }}\n",
+            "Alert ID": "={{ (\"\" + $('Report Writer Agent').item.json.output.alert_id).trim() }}\n",
+            "User or Asset\t": "={{ $('Report Writer Agent').item.json.output.user_or_asset.trim() }}\n",
+            "Severity": "={{ $('Report Writer Agent').item.json.output.severity.trim() }}\n",
+            "Audit Status\t": "={{ ($json.audit_status || 'Closed - Routine Baseline Monitoring').trim() }}\n",
+            "AI Summary": "={{ $('Report Writer Agent').item.json.output.human_readable_summary.trim() }}\n"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Alert ID",
+              "displayName": "Alert ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "User or Asset\t",
+              "displayName": "User or Asset\t",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Severity",
+              "displayName": "Severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Audit Status\t",
+              "displayName": "Audit Status\t",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "AI Summary",
+              "displayName": "AI Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1856,
+        1008
+      ],
+      "id": "5d999280-3e26-4e46-a47c-c0283cf09962",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "yHr74Q14xMjO36TL",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "pratikshyabasnet999@gmail.com",
+        "subject": "=[TIER-2 REVIEW] Security Ticket Forwarded: {{ $('Report Writer Agent').item.json.output.alert_id }}",
+        "message": "=<!DOCTYPE html>\n<html>\n<body style=\"margin:0;padding:0;background-color:#f3f4f6;font-family:'Segoe UI',Arial,sans-serif;\">\n  <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"padding:40px 20px;\">\n    <tr>\n      <td align=\"center\">\n        <table width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#ffffff;border-radius:8px;border:1px solid #e5e7eb;overflow:hidden;\">\n\n          <!-- Body -->\n          <tr>\n            <td style=\"padding:35px 40px;\">\n\n              <h2 style=\"color:#dc2626;font-size:20px;font-weight:bold;margin:0 0 25px;\">HIGH-PRIORITY INCIDENT ESCALATION</h2>\n              <hr style=\"border:none;border-top:1px solid #e5e7eb;margin:0 0 25px;\">\n\n              <p style=\"color:#111827;font-size:14px;margin:0 0 12px;\"><strong>Alert ID:</strong> {{ $('Report Writer Agent').item.json.output.alert_id }}</p>\n\n              <p style=\"color:#111827;font-size:14px;margin:0 0 12px;\"><strong>Target User/Asset:</strong> {{ $('Report Writer Agent').item.json.output.user_or_asset }}</p>\n\n              <p style=\"color:#111827;font-size:14px;margin:0 0 12px;\"><strong>Severity:</strong> <span style=\"color:#dc2626;font-weight:bold;\">{{ $('Report Writer Agent').item.json.output.severity }}</span></p>\n\n              <p style=\"color:#111827;font-size:14px;margin:0 0 12px;\"><strong>Matched Rule:</strong> {{ $('Report Writer Agent').item.json.output.matched_rule || 'Sensitive files accessed by an unusual user/account → high-priority investigation required' }}</p>\n\n              <p style=\"color:#111827;font-size:14px;margin:0 0 12px;\"><strong>Analyst Decision:</strong> <span style=\"color:#16a34a;font-weight:bold;\">APPROVED FOR TIER-2 ESCALATION</span></p>\n\n              <p style=\"color:#111827;font-size:14px;margin:0 0 25px;\"><strong>Analyst Comments:</strong> {{ $('Analyst Review Request').item.json.data?.['Analyst Comments'] || 'None provided.' }}</p>\n\n              <!-- Executive Summary Box -->\n              <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background-color:#f9fafb;border-left:4px solid #dc2626;border-radius:4px;margin-bottom:25px;\">\n                <tr>\n                  <td style=\"padding:16px 20px;\">\n                    <p style=\"color:#111827;font-size:14px;font-weight:bold;margin:0 0 8px;\">Executive Summary:</p>\n                    <p style=\"color:#374151;font-size:14px;line-height:1.6;margin:0;\">{{ $('Report Writer Agent').item.json.output.human_readable_summary }}</p>\n                  </td>\n                </tr>\n              </table>\n\n              <p style=\"color:#6b7280;font-size:14px;margin:0;\"><strong style=\"color:#111827;\">Status:</strong> Dispatched to Tier-2 Incident Response Team.</p>\n\n            </td>\n          </tr>\n\n          <!-- Footer -->\n          <tr>\n            <td style=\"background-color:#f9fafb;padding:15px 40px;border-top:1px solid #e5e7eb;\">\n              <p style=\"color:#9ca3af;font-size:12px;margin:0;\">This is an automated alert from <strong>SecureNet SOC Automation System</strong>. Do not reply to this email.</p>\n            </td>\n          </tr>\n\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1856,
+        1200
+      ],
+      "id": "3de8162c-1d5d-42a5-8c38-c86853767613",
+      "name": "Notify Senior SOC Lead",
+      "webhookId": "4a5f5784-b0d1-4b42-b10b-93d93296e11c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "WkWWFN5JSC2Txv8B",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bb3b93ed-70b1-4644-bc73-294aa0bde176",
+              "leftValue": "={{ $('Report Writer Agent').item.json.output.severity }}",
+              "rightValue": "Critical",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        960,
+        848
+      ],
+      "id": "f4f328cc-fa94-4fe1-8382-3d3af0870919",
+      "name": "Critical Severity Check"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4a85135d-1717-448d-93d5-960a6f6878f5",
+                    "leftValue": "={{ $json.data.Decision }}",
+                    "rightValue": "Approve",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "51cf0695-8eb5-456d-9f20-1a3f5a253da0",
+                    "leftValue": "={{ $json.data.Decision }}",
+                    "rightValue": "Decline",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "ce680681-5773-4ec4-b6d9-fac8e8d7b4f7",
+                    "leftValue": "={{ $json.data.Decision }}",
+                    "rightValue": "=Escalate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1408,
+        992
+      ],
+      "id": "bf88e6f1-8200-4ce9-a9b3-5c5c64a286f3",
+      "name": "Analyst Decision Router1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1rCxxzsloLR6mDlTwQzq9lLe55Lk754e_UHOJTEV5NCQ",
+          "mode": "list",
+          "cachedResultName": "SecureNet SOC Audit Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rCxxzsloLR6mDlTwQzq9lLe55Lk754e_UHOJTEV5NCQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 45343289,
+          "mode": "list",
+          "cachedResultName": "Alert_History_Master",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1rCxxzsloLR6mDlTwQzq9lLe55Lk754e_UHOJTEV5NCQ/edit#gid=45343289"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "alert_id": "={{ $('Load Alert Dataset').item.json.alert.id }}",
+            "severity": "={{ $('Risk and Severity Assessor Agent').item.json.output.severity ?? $('Risk and Severity Assessor Agent').item.json.severity }}",
+            "final_outcome": "={{ $json.action ?? $json.status ?? \"Logged\" }}",
+            "ai_summary": "={{ $('Report Writer Agent').item.json.output.human_readable_summary ?? $('Report Writer Agent').item.json.output.context_summary }}",
+            "timestamp": "={{ $now.toISO() }}",
+            "reviewer": "={{ $('Analyst Review Request').isExecuted ? $('Analyst Review Request').item.json.responder : 'Automated / System' }}\n",
+            "execution_id": "={{ $execution.id }}\n"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "alert_id",
+              "displayName": "alert_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "severity",
+              "displayName": "severity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_summary",
+              "displayName": "ai_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "final_outcome",
+              "displayName": "final_outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reviewer",
+              "displayName": "reviewer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2224,
+        896
+      ],
+      "id": "453f4d3d-d7c5-4eb3-bdf8-e8b36789c0f4",
+      "name": "Append row in sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "yHr74Q14xMjO36TL",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Load Alert Dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Alert Dataset": {
+      "main": [
+        [
+          {
+            "node": "Load Logs Dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Logs Dataset": {
+      "main": [
+        [
+          {
+            "node": "Load Reference Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Reference Data": {
+      "main": [
+        [
+          {
+            "node": "Alert Classifier Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Alert Classifier Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Alert Classifier Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Evidence Correlator Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Evidence Correlator Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Classifier Agent": {
+      "main": [
+        [
+          {
+            "node": "Evidence Correlator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Context Enricher Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evidence Correlator Agent": {
+      "main": [
+        [
+          {
+            "node": "Context Enricher Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Context Enricher Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Context Enricher Agent": {
+      "main": [
+        [
+          {
+            "node": "Risk and Severity Assessor Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model5": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Risk and Severity Assessor Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser3": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Risk and Severity Assessor Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser4": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Report Writer Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model6": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Report Writer Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Risk and Severity Assessor Agent": {
+      "main": [
+        [
+          {
+            "node": "Report Writer Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report Writer Agent": {
+      "main": [
+        [
+          {
+            "node": "Escalation Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalation Router": {
+      "main": [
+        [
+          {
+            "node": "Requires Human Review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Logged for Monitoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Requires Human Review": {
+      "main": [
+        [
+          {
+            "node": "Critical Severity Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyst Review Request": {
+      "main": [
+        [
+          {
+            "node": "Analyst Decision Router1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Logged for Monitoring": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action: Escalated to Incident Response": {
+      "main": [
+        [
+          {
+            "node": "Notify Incident Response Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action: Closed as False Positive": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action: Sent to Tier-2 Senior Review": {
+      "main": [
+        [
+          {
+            "node": "Notify Senior SOC Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Incident Response Team": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        []
+      ]
+    },
+    "Critical Severity Check": {
+      "main": [
+        [
+          {
+            "node": "Notify Incident Response Team",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Analyst Review Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Analyst Decision Router1": {
+      "main": [
+        [
+          {
+            "node": "Action: Escalated to Incident Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Action: Closed as False Positive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Action: Sent to Tier-2 Senior Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Senior SOC Lead": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ddd3c017-fc6d-4be0-a44e-1115449e0f4e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "68e777a4f46883d1352919999f24c1b3a2c2aefa346266d480cf0d5da83d106d"
+  },
+  "nodeGroups": [],
+  "id": "vIwJn6cLWno1ljmA",
+  "tags": []
+}
