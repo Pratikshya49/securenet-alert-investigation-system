@@ -11,9 +11,8 @@ securenet-alert-investigation-system-workflow/
 │   └── SecureNet_Alert_Investigation_System.json
 │
 ├── screenshots/
-│   ├── workflow-overview.png      # (add your workflow overview screenshot)
-│   └── workflow-execution.png     # (add your workflow execution screenshot)
-│
+│   ├── workflow-overview.png     
+│   
 ├── README.md
 └── .gitignore
 ```
@@ -50,5 +49,4 @@ securenet-alert-investigation-system-workflow/
 4. Trigger the workflow from the n8n Chat interface with an alert ID such as `Investigate A004` or `Investigate A099`.
 
 ## Screenshots
-
-Add `workflow-overview.png` and `workflow-execution.png` to the `screenshots/` directory to document your n8n canvas and execution runs.
+<img width="2252" height="564" alt="Screenshot 2026-12-13 at 09 59 17" src="https://github.com/user-attachments/assets/54325a0e-8c1d-4806-979c-9411a40abf6e" />
